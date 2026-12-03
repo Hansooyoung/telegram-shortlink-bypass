@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: shortlink-resolver
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: BYPASS_TIMEOUT
+        value: "25"
+      - key: BYPASS_MAX_HOPS
+        value: "8"

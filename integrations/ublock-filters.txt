@@ -1,0 +1,23 @@
+! BypassLinkShort — Layer 1 uBlock Origin Filters & Scriptlets (Brave / Firefox)
+! Paste ke uBlock Origin Dashboard -> "My filters" untuk memblokir popunder,
+! mematikan anti-adblock, dan mempercepat timer JS sebelum layer Python berjalan.
+
+! Blokir popunder / new tab redirect liar pada keluarga shortlink umum
+||ouo.io^$popup
+||ouo.press^$popup
+||sfl.gl^$popup
+||sfile.mobi^$popup
+||sfile.co^$popup
+||mediafire.com^$popup
+||ez4short.com^$popup
+||try2link.com^$popup
+||shrinkme.click^$popup
+||gplinks.co^$popup
+
+! Blokir window.open tanpa konteks user valid pada domain sfile & adlinkfly
+sfile.mobi,sfile.co,ouo.io,ouo.press,sfl.gl##+js(nowoif)
+ez4short.com,try2link.com,shrinkme.click,gplinks.co##+js(nowoif)
+
+! Paksa window selalu dianggap fokus / tidak diburamkan pada timer safelink
+sfl.gl,ez4short.com,try2link.com,shrinkme.click##+js(set, blurred, false)
+sfl.gl,ez4short.com,try2link.com,shrinkme.click##+js(nano-sib, , 2)

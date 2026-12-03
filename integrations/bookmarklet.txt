@@ -1,0 +1,5 @@
+# 1-Click Browser Bookmarklet (Desktop Brave / Mobile Browser)
+# Buat bookmark baru di Brave, lalu tempel baris kode di bawah ke kolom URL:
+# (Ganti 127.0.0.1:8787 dengan IP Tailscale / LAN laptop kalau dipakai dari HP)
+
+javascript:(()=>{window.open('http://127.0.0.1:8787/?url='+encodeURIComponent(location.href),'_blank');})();
