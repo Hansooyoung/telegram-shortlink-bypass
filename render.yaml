@@ -1,10 +1,16 @@
 services:
   - type: web
-    name: shortlink-resolver
+    name: telegram-shortlink-bypass
     runtime: docker
     plan: free
     healthCheckPath: /api/health
     envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ALLOWED_CHAT_IDS
+        value: ""
+      - key: TELEGRAM_RATE_LIMIT_SECONDS
+        value: "3"
       - key: BYPASS_TIMEOUT
         value: "25"
       - key: BYPASS_MAX_HOPS

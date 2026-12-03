@@ -9,9 +9,9 @@ PWA_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
 </svg>"""
 
 MANIFEST_JSON = {
-    "name": "BypassLinkShort",
-    "short_name": "BypassLink",
-    "description": "Bypass shortlink ad-walls and extract direct file hoster URLs",
+    "name": "Telegram Shortlink Bypass",
+    "short_name": "ShortlinkBypass",
+    "description": "Bypass ad-gated shortlinks and extract direct file hoster URLs",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#0b1120",
@@ -56,7 +56,7 @@ INDEX_HTML = """<!DOCTYPE html>
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <title>BypassLinkShort</title>
+  <title>Telegram Shortlink Bypass</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -165,7 +165,7 @@ INDEX_HTML = """<!DOCTYPE html>
   <div class="wrap">
     <header>
       <div>
-        <h1>BypassLinkShort</h1>
+        <h1>Telegram Shortlink Bypass</h1>
         <div class="sub">Shortlink Unwrapper & Direct File Hoster Extractor</div>
       </div>
       <span class="sub" id="status-dot">Ready</span>

@@ -21,9 +21,11 @@ from bypasslink.decoders import (
     is_safe_public_url,
 )
 from bypasslink.hosters import detect_hoster, extract_hoster_direct, parse_mediafire_html, parse_sfile_initial_html, parse_sfile_process_html
+from bypasslink.models import BypassResult, FileMetadata
 from bypasslink.pipeline import resolve_url
 from bypasslink.server import app
 from bypasslink.shorteners import resolve_shortener_step
+from bypasslink.telegram_bot import check_rate_limit, format_telegram_reply, parse_allowed_chat_ids, supported_summary_text
 from bypasslink.web_ui import INDEX_HTML
 
 
@@ -274,7 +276,7 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(client.get("/api/health").json()["ok"], True)
         self.assertIn("sfile", client.get("/api/supported").json()["hosters"])
         self.assertEqual(client.get("/manifest.webmanifest").status_code, 200)
-        self.assertIn("BypassLinkShort", client.get("/").text)
+        self.assertIn("Telegram Shortlink Bypass", client.get("/").text)
         self.assertIn("extractFirstUrl", INDEX_HTML)
 
         b64 = base64.b64encode(b"https://example.com/clean.zip").decode()
@@ -283,6 +285,37 @@ class ServerApiTests(unittest.TestCase):
         data = resp.json()
         self.assertEqual(data["status"], "resolved")
         self.assertEqual(data["final_url"], "https://example.com/clean.zip")
+
+
+class TelegramBotTests(unittest.TestCase):
+    def test_allowlist_and_rate_limit(self) -> None:
+        self.assertEqual(parse_allowed_chat_ids(""), set())
+        self.assertEqual(parse_allowed_chat_ids("12345, -100999 , bad"), {12345, -100999})
+
+        seen: dict[int, float] = {}
+        self.assertEqual(check_rate_limit(seen, 42, 3.0, now=10.0), 0.0)
+        self.assertAlmostEqual(check_rate_limit(seen, 42, 3.0, now=11.5), 1.5)
+        self.assertEqual(check_rate_limit(seen, 42, 3.0, now=13.5), 0.0)
+
+    def test_format_telegram_reply_buttons_and_metadata(self) -> None:
+        res = BypassResult(
+            status="resolved",
+            input_url="https://ouo.io/abc",
+            final_url="https://sfile.mobi/AbC123",
+            direct_download_url="https://download1.sfile.co/downloadfile/1/2/k/mod.zip",
+            hoster=FileMetadata(hoster="sfile", filename="mod.zip", size="12 MB"),
+            message="Sfile direct link extracted",
+            elapsed_ms=250,
+        )
+        body, markup = format_telegram_reply(res)
+        self.assertIn("mod.zip (12 MB)", body)
+        self.assertIn("https://download1.sfile.co/downloadfile/1/2/k/mod.zip", body)
+        assert markup is not None
+        buttons = markup["inline_keyboard"][0]
+        self.assertEqual(len(buttons), 2)
+        self.assertEqual(buttons[0]["url"], res.direct_download_url)
+        self.assertEqual(buttons[1]["url"], res.final_url)
+        self.assertIn("sfile", supported_summary_text())
 
 
 if __name__ == "__main__":

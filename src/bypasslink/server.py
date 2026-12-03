@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import socket
+import threading
+from contextlib import asynccontextmanager
 from typing import Any
 
 import anyio
@@ -16,6 +18,7 @@ from starlette.routing import Route
 from .hosters import HOSTER_HANDLERS
 from .pipeline import resolve_url
 from .shorteners import KNOWN_SHORTENER_DOMAINS
+from .telegram_bot import load_dotenv_if_present, run_bot
 from .web_ui import INDEX_HTML, MANIFEST_JSON, PWA_ICON_SVG, SERVICE_WORKER_JS
 
 
@@ -43,7 +46,7 @@ async def icon_svg(request: Request) -> Response:
 
 
 async def api_health(request: Request) -> JSONResponse:
-    return JSONResponse({"ok": True, "service": "bypasslink", "version": "0.1.0"})
+    return JSONResponse({"ok": True, "service": "telegram-shortlink-bypass", "version": "0.2.0"})
 
 
 async def api_supported(request: Request) -> JSONResponse:
@@ -76,6 +79,24 @@ async def api_bypass(request: Request) -> JSONResponse:
     return JSONResponse(result.to_dict())
 
 
+@asynccontextmanager
+async def _lifespan(app: Starlette):
+    load_dotenv_if_present()
+    stop_event = threading.Event()
+    bot_thread: threading.Thread | None = None
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    enabled = os.getenv("ENABLE_TELEGRAM_BOT", "1").lower() not in ("0", "false", "no")
+    if token and enabled:
+        bot_thread = threading.Thread(target=run_bot, args=(stop_event,), daemon=True)
+        bot_thread.start()
+    try:
+        yield
+    finally:
+        stop_event.set()
+        if bot_thread and bot_thread.is_alive():
+            bot_thread.join(timeout=2)
+
+
 def create_app() -> Starlette:
     routes = [
         Route("/", homepage, methods=["GET"]),
@@ -87,7 +108,7 @@ def create_app() -> Starlette:
         Route("/api/supported", api_supported, methods=["GET"]),
         Route("/api/bypass", api_bypass, methods=["GET", "POST"]),
     ]
-    return Starlette(routes=routes)
+    return Starlette(routes=routes, lifespan=_lifespan)
 
 
 app = create_app()

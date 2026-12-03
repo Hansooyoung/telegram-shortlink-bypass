@@ -1,17 +1,15 @@
-# Shortlink Resolver
+# Telegram Shortlink Bypass
 
-Web app, HTTP API, and CLI prototype for unwrapping ad-gated shortlinks and extracting direct download URLs from file hosters. Built with Python, `curl_cffi`, `lxml`, and Starlette so anyone can open a single web URL from any phone or desktop browser without installing client software.
+Telegram bot, web UI, and CLI prototype for unwrapping ad-gated shortlinks and extracting direct download URLs from file hosters. Built with Python, `curl_cffi`, `lxml`, and Starlette so anyone can send links inside Telegram or open the local/hosted PWA without installing client apps or renting a paid server.
 
-> **Current Status & Limitations (`v0.1.0` Prototype):**
-> All 14 automated unit tests run against offline HTML and JSON fixtures; live shortlink providers and file hosters frequently change page markup, API tokens, or Cloudflare rules without notice. When a site presents an interactive CAPTCHA (`Turnstile`, `reCAPTCHA`, `hCaptcha`, or `IconCaptcha`), the HTTP lane stops and reports `captcha_required` instead of attempting automated bot-check circumvention.
+> **Current Status & Limitations (`v0.2.0` Prototype):**
+> All automated unit tests run against offline HTML and JSON fixtures; live shortlink providers and file hosters frequently change page markup, API tokens, or Cloudflare rules without notice. When a site presents an interactive CAPTCHA (`Turnstile`, `reCAPTCHA`, `hCaptcha`, or `IconCaptcha`), the HTTP lane stops and reports `captcha_required` instead of attempting automated bot-check circumvention.
 
-## Recommended Access Channel
+## Access Channels
 
-The **Mobile-First Web App (PWA) + HTTP API** is the primary access surface because end users need no CLI tools, custom mobile builds, or browser extensions:
-
-- **Public or Shared Team Access:** Deploy the included `Dockerfile` or `render.yaml` to a container host (Render, Railway, Fly.io, or a VPS) and share the HTTPS URL. Any mobile or desktop browser can paste a link, copy the resolved URL, or install it to the home screen with Android Web Share Target support.
-- **Local Network Access:** Run the server on a workstation and open `http://<LAN-IP>:8787` from a phone on the same Wi-Fi network (or via Tailscale).
-- **Alternative Surfaces:** Use the CLI (`bypasslink`) for terminal workflows, [integrations/telegram_bot.py](integrations/telegram_bot.py) to forward links from Telegram on mobile, or [integrations/bookmarklet.txt](integrations/bookmarklet.txt) for one-click desktop browser redirection.
+- **Telegram Bot (Primary Mobile & Remote Access):** Send or forward any URL to your bot via `@BotFather` token—supports open rate-limited access or private `TELEGRAM_ALLOWED_CHAT_IDS` allowlists, `/raw <url>` (landing page only), and `/supported`. Runs directly on your PC (`.\run-bot.ps1`) or on free Docker/Render tiers without opening router ports.
+- **Mobile-First Web App (PWA) & REST API:** Serves `/` and `/api/bypass` for browser access on LAN Wi-Fi, Tailscale, Cloudflare Quick Tunnel, or Docker hosting. When `TELEGRAM_BOT_TOKEN` is set, running `bypasslink-server` starts both the Web UI and the Telegram bot together in one process.
+- **CLI & Browser Companions:** Run `bypasslink` in a terminal, or load [integrations/bookmarklet.txt](integrations/bookmarklet.txt) and [integrations/ublock-filters.txt](integrations/ublock-filters.txt) in Brave/Firefox.
 
 ## Key Features
 
@@ -23,11 +21,11 @@ The **Mobile-First Web App (PWA) + HTTP API** is the primary access surface beca
 
 ## Quick Start
 
-### Local Python Setup
+### 1. Local Python Setup
 
 ```bash
-git clone https://github.com/Hansooyoung/shortlink-resolver.git
-cd shortlink-resolver
+git clone https://github.com/Hansooyoung/telegram-shortlink-bypass.git
+cd telegram-shortlink-bypass
 python -m venv .venv
 
 # Windows PowerShell
@@ -39,31 +37,35 @@ pip install -e ".[dev]"
 pytest -v
 ```
 
-Start the Web UI and API server:
+### 2. Run as Telegram Bot
+
+Copy [.env.example](.env.example) to `.env`, set `TELEGRAM_BOT_TOKEN` from `@BotFather`, and start the bot:
 
 ```bash
-bypasslink-server
+telegram-shortlink-bypass
 ```
 
-On Windows, you can also run `.\run-server.ps1` to print both the local URL and your LAN IP for phone access.
+On Windows PowerShell:
 
-CLI usage:
+```powershell
+.\run-bot.ps1
+```
+
+### 3. Run Combined Bot + Web UI (Local or Free Docker/Render)
+
+Running `bypasslink-server` (or `.\run-server.ps1` on Windows) starts the Web UI on port `8787` and automatically launches the Telegram bot thread if `TELEGRAM_BOT_TOKEN` is set:
+
+```bash
+docker build -t telegram-shortlink-bypass .
+docker run -p 8787:8787 -e TELEGRAM_BOT_TOKEN=your_token telegram-shortlink-bypass
+```
+
+Deploy on Render's free tier using [render.yaml](render.yaml), or run `bypasslink` directly from CLI:
 
 ```bash
 bypasslink "https://sfile.mobi/EXAMPLE"
 bypasslink --json --no-hoster "https://anonym.to/?url=aHR0cHM6Ly9zZmlsZS5tb2JpL3Rlc3QxMjM"
 ```
-
-### Docker / Public Hosting
-
-Build and run the container locally or deploy directly with [render.yaml](render.yaml):
-
-```bash
-docker build -t shortlink-resolver .
-docker run -p 8787:8787 shortlink-resolver
-```
-
-Optional environment variables are documented in [.env.example](.env.example).
 
 <details>
 <summary><strong>Technical Details, Architecture & Repository Structure</strong></summary>
@@ -88,13 +90,14 @@ Optional environment variables are documented in [.env.example](.env.example).
 ```text
 ├── .github/workflows/ci.yml   # GitHub Actions pytest check
 ├── docs/RESEARCH.md           # Open-source reference audit (Dec 2026)
-├── integrations/              # Telegram bot bridge, bookmarklet, uBlock rules
-├── src/bypasslink/            # Core decoders, shorteners, hosters, pipeline, CLI, server
-├── tests/test_bypasslink.py   # Offline unit and Starlette TestClient suite (14 tests)
-├── Dockerfile                 # Container build for public web hosting
-├── render.yaml                # Render deployment blueprint
+├── integrations/              # Telegram shim, bookmarklet, uBlock Origin rules
+├── src/bypasslink/            # Core decoders, shorteners, hosters, pipeline, Telegram bot, CLI, server
+├── tests/test_bypasslink.py   # Offline unit, Telegram formatter, and TestClient suite
+├── Dockerfile                 # Container build for free web/bot hosting
+├── render.yaml                # Render free-tier deployment blueprint
 ├── pyproject.toml             # Package configuration and entrypoints
-└── run-server.ps1             # Windows local + LAN server launcher
+├── run-bot.ps1                # Windows Telegram bot launcher
+└── run-server.ps1             # Windows combined Web UI + bot launcher
 ```
 
 </details>
@@ -102,6 +105,6 @@ Optional environment variables are documented in [.env.example](.env.example).
 <details>
 <summary><strong>Ringkasan Bahasa Indonesia (Opsional)</strong></summary>
 
-`shortlink-resolver` adalah prototipe aplikasi web (PWA), REST API, dan CLI berbasis Python untuk melewati halaman shortlink penuh iklan serta mengekstrak link unduhan langsung dari file hoster seperti Sfile, MediaFire, Pixeldrain, Gofile, Buzzheavier, Krakenfiles, dan 1Fichier. Jalur akses yang direkomendasikan adalah antarmuka Web/PWA (`/`) yang bisa dibuka langsung dari browser HP atau PC (baik di jaringan Wi-Fi lokal maupun dideploy ke cloud lewat Docker/Render) tanpa perlu menginstal aplikasi tambahan. Seluruh 14 unit test saat ini berjalan pada fixture offline; target dengan CAPTCHA interaktif akan berhenti dan meminta verifikasi manual pengguna.
+`telegram-shortlink-bypass` adalah prototipe bot Telegram, web UI (PWA), dan CLI berbasis Python untuk melewati halaman shortlink penuh iklan serta mengekstrak link unduhan langsung dari file hoster seperti Sfile, MediaFire, Pixeldrain, Gofile, Buzzheavier, Krakenfiles, dan 1Fichier tanpa memerlukan server berbayar. Cukup isi `TELEGRAM_BOT_TOKEN` di `.env` lalu jalankan dari laptop, Termux, atau container Docker/Render gratis; fitur Web UI (`/`), `/raw`, `/supported`, dan pembatasan cooldown per chat sudah tersedia. Seluruh unit test berjalan pada fixture offline; target dengan CAPTCHA interaktif akan berhenti dan meminta penyelesaian manual oleh pengguna.
 
 </details>
